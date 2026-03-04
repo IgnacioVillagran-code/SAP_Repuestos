@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Repuestos Chancadores - Precisión Móvil</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/hammer.js/2.0.8/hammer.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #1a1a1a; color: white; margin: 0; overflow: hidden; touch-action: none; }
+        
+        /* Navegación Superior */
+        .navbar {
+            display: flex;
+            background: #222;
+            border-bottom: 2px solid #ff9900;
+            justify-content: center;
+            gap: 8px;
+            padding: 10px;
+            z-index: 1000;
+            position: relative;
+        }
+        .nav-btn {
+            background: #333;
+            color: #bbb;
+            border: 1px solid #444;
+            padding: 10px 15px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.9em;
+            transition: all 0.2s ease;
+            flex: 1;
+            max-width: 120px;
+            text-align: center;
+        }
+        .nav-btn.active {
+            background: #ff9900;
+            border-color: #ff9900;
+            color: #000;
+            box-shadow: 0 0 10px rgba(255, 153, 0, 0.3);
+        }
+
+        .header { background: #333; padding: 8px; text-align: center; z-index: 100; position: relative; }
+        
+        /* Contenedor Principal */
+        #viewport { 
+            width: 100vw; 
+            height: calc(100vh - 115px); 
+            cursor: grab; 
+            overflow: hidden; 
+            position: relative; 
+            background: #111;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #zoom-container { position: relative; transform-origin: center; }
+        #img-chancador { max-height: 80vh; max-width: 95vw; display: block; pointer-events: none; }
+        #hotspots-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+        
+        /* Estilo de los puntos */
+        .hotspot {
+            position: absolute;
+            width: 7px; height: 7px;
+            background: rgba(255, 153, 0, 0.8);
+            border: 2px solid #fff;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+            box-shadow: 0 0 8px rgba(255,153,0,0.8);
+        }
+
+        /* Modal */
+        #modal {
+            position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+            background: #2c2c2c; padding: 20px; border-radius: 12px;
+            border: 2px solid #ff9900; width: 85%; display: none; z-index: 2000;
+            box-shadow: 0 -5px 25px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <strong id="titulo-visor" style="color: #ff9900; letter-spacing: 1px;">SELECCIONE EQUIPO</strong>
+</div>
+
+<div class="navbar">
+    <button class="nav-btn active" onclick="cambiarChancador('mp')">MP</button>
+    <button class="nav-btn" onclick="cambiarChancador('symons')">SYMONS</button>
+    <button class="nav-btn" onclick="cambiarChancador('sandvik')">SANDVIK</button>
+</div>
+
+<div id="viewport">
+    <div id="zoom-container">
+        <img id="img-chancador" src="" alt="Cargando...">
+        <div id="hotspots-layer"></div>
+    </div>
+</div>
+
+<div id="modal">
+    <h3 id="m-nombre" style="color:#ff9900; margin:0 0 10px 0; font-size: 1.2em;">Pieza</h3>
+    <p style="margin:5px 0; font-size: 1.1em;"><strong>Código SAP:</strong> <span id="m-codigo" style="color: #ddd;"></span></p>
+    <button onclick="document.getElementById('modal').style.display='none'" style="width:100%; margin-top:15px; padding:12px; background:#ff9900; color:white; border:none; border-radius:6px; font-weight:bold; cursor: pointer;">CERRAR</button>
+</div>
+
+<script>
+    const dataChancadores = {
+        mp: {
+            titulo: "REPUESTOS MP1000",
+            imagen: "https://raw.githubusercontent.com/Angelo17-M/Repuestos-Chancadores/main/MP1000.png",
+            piezas: [
+                { n: "Feed Plate", x: 8.5, y: 3, s: "1210406" },
+                { n: "Locking Bolt", x: 10, y: 6, s: "1299048" },
+                { n: "Torch Ring", x: 8.5, y: 9, s: "1197181" },
+                { n: "Clamp Ring", x: 9, y: 23, s: "1275495" },
+                { n: "Clamping Cylinder", x: 12, y: 26, s: "1197161" },
+                { n: "Adjustment Ring", x: 12, y: 29.8, s: "1358379" },
+                { n: "Tramp Release Cylinder", x: 15.5, y: 32.5, s: "1210074" },
+                { n: "Head Ball", x: 8, y: 50, s: "25191" },
+                { n: "Head", x: 5.5, y: 53, s: "1287190" },
+                { n: "Upper Head Bushing", x: 14.5, y: 56, s: "1197176" },
+                { n: "Mantle", x: 6.5, y: 59, s: "1197113" },
+                { n: "T-Seal", x: 6, y: 62, s: "119717" },
+                { n: "Lower Head Bushing", x: 14.5, y: 65, s: "1197177" },
+                { n: "Mainframe Liner", x: 12, y: 77, s: "1210404" },
+                
+                { n: "U-Seal", x: 6, y: 80, s: "1197171" },
+                { n: "Arm Guard", x: 9.5, y: 83, s: "1210008" },
+                { n: "Mainshaft", x: 8.5, y: 86.5, s: "1210071" },
+                { n: "Thrust Washer", x: 12, y: 89, s: "1197342" },
+                { n: "Mainframe", x: 9, y: 92, s: "1325474" },
+                { n: "Feed Hopper", x: 90, y: 2, s: "1210422" },
+                { n: "Bowl Liner", x: 91.5, y: 5.5, s: "1197324" },
+                { n: "Adjustment Cap", x: 88.5, y: 8.5, s: "1358379" },
+                { n: "Bowl", x: 95, y: 11, s: "1311396" },
+                { n: "Pin", x: 96, y: 20, s: "1242714" },
+                { n: "Socket Liner", x: 90, y: 23, s: "1197173" },
+                { n: "Socket", x: 94, y: 26, s: "1232466" },
+                { n: "Hardware", x: 92, y: 34.5, s: "1242713" },
+                { n: "Bowl Adapter Ring", x: 87, y: 37.5, s: "1275495" },
+                { n: "Mainframe Seat Liner", x: 85, y: 40.5, s: "1210070" },
+                { n: "Eccentric", x: 92, y: 50, s: "1210442" },
+                { n: "Eccentric Bushing", x: 87, y: 53, s: "1197170" },
+                { n: "Counterweight", x: 89, y: 56.5, s: "1210443" },
+                { n: "Counterweight Guard", x: 85, y: 59, s: "1210404" },
+                { n: "Thrust Bearing", x: 89, y: 62, s: "1197342" },
+                { n: "Gear", x: 95, y: 65, s: "1210403" },
+                { n: "Countershaft Box", x: 87.5, y: 74, s: "1274612" },
+                { n: "Countershaft Box Guard", x: 83, y: 77, s: "1336173" },
+                { n: "Flinger Housing", x: 88.5, y: 80, s: "1336171" },
+                { n: "Oil Flinger", x: 92, y: 83, s: "1113338" },
+                { n: "Countershaft Bushing", x: 84, y: 86, s: "1197169" },
+                { n: "Countershaft", x: 90, y: 89, s: "1210402" },
+                { n: "Pinion", x: 94, y: 92, s: "1210401" }
+            ]
+        },
+        symons: {
+            titulo: "REPUESTOS SYMONS",
+            imagen: "https://raw.githubusercontent.com/Angelo17-M/Repuestos-Chancadores/main/Symons.png",
+            piezas: [
+                { n: "Hydraulic locking post", x: 16, y: 3, s:"1286839"},
+                { n: "Duckworth lock post", x: 15, y: 6, s:"1113373" },
+                { n: "Feed Hopper", x: 10, y: 9.5, s:"3009623"  },
+                { n: "bowl", x: 5, y: 12.5, s:"1018119"},
+                { n: "bowl liner", x: 8, y: 15.5, s: "3009160" },
+                { n: "Feed cone", x: 8, y: 25.5, s:"1182739"},
+                { n: "U-bolt assembly", x: 11.5, y: 28, s:"1113320" },
+                { n: "Torch ring", x: 9, y: 31.5, s:"1113384"  },
+                { n: "Mainshaft sleeve", x: 12, y: 35, s:"1113394" },
+                { n: "Adjustment ring", x: 12, y: 44, s: "1113323" },
+                { n: "Spring bolt", x: 8.5, y: 47, s:"15600"},
+                { n: "Spring", x: 6, y: 50, s:"15600" },
+                { n: "Mainframe seat liners", x: 15.5, y: 62.5, s:"4039482"},
+                { n: "Mainframe liner", x: 11.5, y: 65.5, s: "4162005" },
+                { n: "Arm guard", x: 8.5, y: 68.5, s:"15606"},
+                { n: "Mainframe", x: 8.5, y: 72, s:"15606" },
+                { n: "Gear", x: 5, y: 81, s:"1113343"  },
+                { n: "Counterweight", x: 10.5, y: 84, s:"3015487"},
+                { n: "Eccentric", x: 7.5, y: 87, s: "1113391" },
+                { n: "Inner eccentric bushing", x: 16, y: 91, s:"4039479"},
+                { n: "Outer eccentric bushing", x: 16, y: 94, s:"1113371" },
+                { n: "step plates", x: 8.5, y: 96.5, s:"1113369"  }, 
+                
+                
+                { n: "Mainshaft nut", x: 89.5, y: 3, s:"94399130"},
+                { n: "Feed plate", x: 92, y: 6, s: "1113366" },
+                { n: "Feed distributor", x: 89, y: 9, s:"1113366"},
+                { n: "Locking nut cover", x: 87, y: 12, s:"1113328" },
+                { n: "Locking collar", x: 90, y: 15.5, s:"12875"  },
+                { n: "Locking nut", x: 91, y: 18.5, s:"12875"},
+                { n: "Mantle", x: 94, y: 27, s: "1113328" },
+                { n: "Water baffle", x: 90.5, y: 30, s:"1113379"},
+                { n: "Mainshaft", x: 92, y: 33.5, s:"1113313" },
+                { n: "Head", x: 95, y: 36.5, s:"1113313"  },
+                { n: "Head wiper ring", x: 88, y: 39.5, s:"1113388"},
+                { n: "Water chamber", x: 88, y: 49, s: "1113322" },
+                { n: "Socket sealing ring", x: 86.5, y: 53, s:"10863"},
+                { n: "Socket liner", x: 91, y: 55.5, s:"4039481" },
+                { n: "Socket", x: 94, y: 58.5, s:"4039481"  },
+                { n: "Housing and spring", x: 86.5, y: 62, s:"15600"},
+                { n: "C.S guard", x: 92, y: 75, s:"15618"},
+                { n: "Oil flinger housing", x: 87, y: 78, s: "1113311" },
+                { n: "Oil flinger", x: 92, y: 81, s:"1113338"},
+                { n: "Countershaft", x: 90, y: 84, s:"1113310" },
+                { n: "Countershaft box", x: 88, y: 87, s:"1113311"  },
+                { n: "Countershaft bushing", x: 86, y: 90.5, s:"4039478"},
+                { n: "Thrust washer", x: 89, y: 93, s: "1113369" },
+                { n: "Pinion", x: 94.5, y: 96.5, s:"1113364"}
+            ]
+        },
+        sandvik: {
+            titulo: "REPUESTOS SANDVIK",
+            imagen: "https://raw.githubusercontent.com/Angelo17-M/Repuestos-Chancadores/main/Sandvik.png",
+            piezas: [
+                { n: "Spider cap", x: 8.5, y: 4.5, s: "1172050" },
+                { n: "Arm shield", x: 9, y: 7.5, s: "1173526" },
+                { n: "Top shell", x: 7.5, y: 10.5, s: "1174694" },
+                { n: "Spider bushing", x: 11, y: 13.5, s: "1262083" },
+                { n: "Oil seal", x: 6.5, y: 16, s: "1172051" },
+                { n: "Concave support ring", x: 16, y: 19, s: "4066986" },
+                { n: "Concave retaining bolt & washers", x: 23.5, y: 22, s: "1172132" },
+                { n: "Jacking bolt", x: 10, y: 25, s: "1185215" },
+                { n: "Scraper", x: 7, y: 38, s: "1185976" },
+                { n: "Retainer", x: 7, y: 41, s: "1185976" },
+                { n: "Hub", x: 4.5, y: 44, s: "1222635" },
+                { n: "Eccentric wear plate", x: 15, y: 46.5, s: "1172101" },
+                { n: "Gear", x: 5, y: 49.5, s: "1175905" },
+                { n: "Eccentric bushing", x: 13, y: 53, s: "1262084" },
+                { n: "Eccentric", x: 7.5, y: 55.5, s: "1174827" },
+                { n: "Eccentric key", x: 10.5, y: 58.5, s: "1172101" },
+                { n: "Bottom shell bushing", x: 15, y: 61.5, s: "1238485" },
+                { n: "Bottom shell", x: 10, y: 81.5, s: "1238485" },
+                { n: "Mainshaft step plate", x: 14.5, y: 84.5, s: "1172125" },
+                { n: "Step washer", x: 10, y: 87.5, s: "1172125" },
+                { n: "Piston wearing plate", x: 15, y: 90.5, s: "1172125" },
+                
+                
+                { n: "Mainshaft", x: 91, y: 4, s: "25170" },
+                { n: "Mainshaft sleeve", x: 87, y: 7, s: "1172124" },
+                { n: "Inner headnut", x: 88.5, y: 10, s: "1172126" },
+                { n: "Head nutt with burning ring", x: 81, y: 13.5, s: "1172040" },
+                { n: "Concave ring", x: 89, y: 16, s: "1174757" },
+                { n: "Head center", x: 89, y: 19.5, s: "25170" },
+                { n: "Dust seal ring", x: 88, y: 22, s: "1191313" },
+                { n: "Dust seal retainer", x: 86, y: 25, s: "1172100" },
+                { n: "Locating bar", x: 89, y: 28, s: "1172064" },
+                { n: "Dust collar", x: 90, y: 31, s: "1172100" },
+                { n: "Bottom shell arm liner", x: 83, y: 41, s: "1174841" },
+                { n: "Pinion", x: 93.5, y: 43.5, s: "1175905" },
+                { n: "Pinion end bearing", x: 86, y: 46.5, s: "1172110" },
+                { n: "Pinionshaft", x: 90.5, y: 50, s: "1230131" },
+                { n: "Pinionshaft housing", x: 85.5, y: 52.5, s: "24840" },
+                { n: "Sheave end bearing", x: 85.5, y: 55.5, s: "1117254" },
+                { n: "Pinionshaft oil seal", x: 86, y: 58.5, s: "1172139" },
+                { n: "Seal plate", x: 91, y: 61.5, s: "1191313" },
+                { n: "Piston", x: 93.5, y: 78, s: "1172103" },
+                { n: "Hydroset cylinder bushing", x: 80.5, y: 81, s: "1172103" },
+                { n: "Chevron packing", x: 87, y: 84, s: "1172106" },
+                { n: "Hydroset cylinder", x: 86.5, y: 87, s: "1330857" },
+                { n: "Hydroset cylinder cover", x: 82, y: 90, s: "1330857" }
+            ]
+        }
+    };
+
+    let chancadorActual = 'mp';
+    const img = document.getElementById('img-chancador');
+    const container = document.getElementById('zoom-container');
+    const layer = document.getElementById('hotspots-layer');
+    const titulo = document.getElementById('titulo-visor');
+
+    function cambiarChancador(marca) {
+        chancadorActual = marca;
+        
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+            btn.classList.remove('active');
+            if(btn.innerText.toLowerCase() === marca) btn.classList.add('active');
+        });
+
+        const data = dataChancadores[marca];
+        titulo.innerText = data.titulo;
+        img.src = data.imagen;
+        
+        document.getElementById('modal').style.display = 'none';
+        resetView();
+        
+        img.onload = () => {
+            container.style.width = img.clientWidth + "px";
+            container.style.height = img.clientHeight + "px";
+            renderHotspots();
+        };
+    }
+
+    function renderHotspots() {
+        layer.innerHTML = '';
+        const piezas = dataChancadores[chancadorActual].piezas;
+        piezas.forEach(p => {
+            const div = document.createElement('div');
+            div.className = 'hotspot';
+            div.style.left = p.x + '%';
+            div.style.top = p.y + '%';
+            div.onclick = (e) => {
+                e.stopPropagation();
+                document.getElementById('m-nombre').innerText = p.n;
+                document.getElementById('m-codigo').innerText = p.s || 'N/A';
+                document.getElementById('modal').style.display = 'block';
+            };
+            layer.appendChild(div);
+        });
+    }
+
+    // Lógica de Zoom y Pan con Hammer.js
+    const mc = new Hammer.Manager(document.getElementById('viewport'));
+    mc.add(new Hammer.Pinch());
+    mc.add(new Hammer.Pan({ direction: Hammer.DIRECTION_ALL, threshold: 0 }));
+
+    let scale = 1, lastScale = 1, posX = 0, posY = 0, lastPosX = 0, lastPosY = 0;
+
+    mc.on("pinchmove", (e) => {
+        scale = Math.max(1, Math.min(lastScale * e.scale, 4));
+        updateTransform();
+    });
+    mc.on("pinchend", () => lastScale = scale);
+    
+    mc.on("panmove", (e) => {
+        if (scale > 1) {
+            posX = lastPosX + e.deltaX;
+            posY = lastPosY + e.deltaY;
+            updateTransform();
+        }
+    });
+    mc.on("panend", () => { lastPosX = posX; lastPosY = posY; });
+
+    function updateTransform() {
+        container.style.transform = `translate(${posX}px, ${posY}px) scale(${scale})`;
+    }
+
+    function resetView() {
+        scale = 1; lastScale = 1; posX = 0; posY = 0; lastPosX = 0; lastPosY = 0;
+        updateTransform();
+    }
+
+    // Iniciar con MP
+    cambiarChancador('mp');
+
+    window.addEventListener('resize', () => {
+        if(img.clientWidth) {
+            container.style.width = img.clientWidth + "px";
+            container.style.height = img.clientHeight + "px";
+        }
+    });
+</script>
+</body>
+</html>
