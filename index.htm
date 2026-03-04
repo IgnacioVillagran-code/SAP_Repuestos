@@ -8,7 +8,10 @@
     <style>
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #1a1a1a; color: white; margin: 0; overflow: hidden; touch-action: none; }
         
-        /* Navegación Superior */
+        
+        /* Elaborado por: Nicolás Vergara Sáez con ayuda de Angelo Arancibia Ahumada*/
+
+        
         .navbar {
             display: flex;
             background: #222;
@@ -42,7 +45,6 @@
 
         .header { background: #333; padding: 8px; text-align: center; z-index: 100; position: relative; }
         
-        /* Contenedor Principal */
         #viewport { 
             width: 100vw; 
             height: calc(100vh - 115px); 
@@ -58,7 +60,6 @@
         #img-chancador { max-height: 80vh; max-width: 95vw; display: block; pointer-events: none; }
         #hotspots-layer { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
         
-        /* Estilo de los puntos */
         .hotspot {
             position: absolute;
             width: 7px; height: 7px;
@@ -70,7 +71,6 @@
             box-shadow: 0 0 8px rgba(255,153,0,0.8);
         }
 
-        /* Modal */
         #modal {
             position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
             background: #2c2c2c; padding: 20px; border-radius: 12px;
@@ -107,8 +107,8 @@
 <script>
     const dataChancadores = {
         mp: {
-            titulo: "REPUESTOS MP1000",
-            imagen: "https://raw.githubusercontent.com/Angelo17-M/Repuestos-Chancadores/main/MP1000.png",
+            titulo: "REPUESTOS MP",
+            imagen: "https://raw.githubusercontent.com/IgnacioVillagran-code/SAP_Repuestos/main/MP.png",
             piezas: [
                 { n: "Feed Plate", x: 8.5, y: 3, s: "1210406" },
                 { n: "Locking Bolt", x: 10, y: 6, s: "1299048" },
@@ -157,7 +157,7 @@
         },
         symons: {
             titulo: "REPUESTOS SYMONS",
-            imagen: "https://raw.githubusercontent.com/Angelo17-M/Repuestos-Chancadores/main/Symons.png",
+            imagen: "https://raw.githubusercontent.com/IgnacioVillagran-code/SAP_Repuestos/main/Symons.png",
             piezas: [
                 { n: "Hydraulic locking post", x: 16, y: 3, s:"1286839"},
                 { n: "Duckworth lock post", x: 15, y: 6, s:"1113373" },
@@ -211,7 +211,7 @@
         },
         sandvik: {
             titulo: "REPUESTOS SANDVIK",
-            imagen: "https://raw.githubusercontent.com/Angelo17-M/Repuestos-Chancadores/main/Sandvik.png",
+            imagen: "https://raw.githubusercontent.com/IgnacioVillagran-code/SAP_Repuestos/main/Sandvik.png",
             piezas: [
                 { n: "Spider cap", x: 8.5, y: 4.5, s: "1172050" },
                 { n: "Arm shield", x: 9, y: 7.5, s: "1173526" },
@@ -309,7 +309,6 @@
         });
     }
 
-    // Lógica de Zoom y Pan con Hammer.js
     const mc = new Hammer.Manager(document.getElementById('viewport'));
     mc.add(new Hammer.Pinch());
     mc.add(new Hammer.Pan({ direction: Hammer.DIRECTION_ALL, threshold: 0 }));
@@ -340,7 +339,6 @@
         updateTransform();
     }
 
-    // Iniciar con MP
     cambiarChancador('mp');
 
     window.addEventListener('resize', () => {
@@ -351,4 +349,5 @@
     });
 </script>
 </body>
+
 </html>
